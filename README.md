@@ -44,6 +44,11 @@ NVIDIA **Alpamayo(알파마요)** 오픈 플랫폼의 추론 기반 자율주행
 
 ## 한눈에 보는 구조
 
+![한눈에 보는 구조 — Alpamayo VLA 모델, 학습·평가 도구, AlpaSim, 데이터의 관계](assets/architecture-overview.png)
+
+<details>
+<summary>Mermaid 원본 코드 보기</summary>
+
 ```mermaid
 flowchart TB
     subgraph MODELS["Alpamayo VLA 모델 (Hugging Face nvidia/*)"]
@@ -97,6 +102,8 @@ flowchart TB
     LAB -->|"추론 라벨"| PAI
     JDG -->|"보상·필터링"| GYM
 ```
+
+</details>
 
 - **입력**: 다중 카메라 RGB 영상(+ 촬영 타임스탬프), ego 모션 이력(위치·회전, 10 Hz), 1.5 이후는 자연어 내비게이션 지시. **라이다·레이더는 VLA 모델의 입력이 아닙니다**(데이터셋에는 LiDAR·레이더가 포함).
 - **출력**: ego 좌표계 기준 미래 궤적(6.4초, 10 Hz 64 웨이포인트; 로봇용 Robotics는 8 웨이포인트) + CoC 추론 텍스트. 2 Super는 Meta-Action, VQA, 2D 그라운딩, 오토라벨링 출력도 냅니다. **조향·제동 액추에이터 명령과 안전 감시 계층은 모델 밖의 일입니다.**
