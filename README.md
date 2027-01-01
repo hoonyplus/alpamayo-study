@@ -12,6 +12,8 @@ NVIDIA **Alpamayo(알파마요)** 오픈 플랫폼의 추론 기반 자율주행
 | 대상 프레임워크 | NVlabs/alpasim, NVlabs/alpagym |
 | 주요 저장소 (기준 커밋) | [`NVlabs/alpasim`](https://github.com/NVlabs/alpasim) `main` [`8f5b894`](https://github.com/NVlabs/alpasim/commit/8f5b8941db56cf3aaaa6bfdb5f5a565ed35fc90d) (2026-12-15, 최신 릴리스 [`v2026.12`](https://github.com/NVlabs/alpasim/releases/tag/v2026.12) 2026-12-10) · [`NVlabs/alpamayo-recipes`](https://github.com/NVlabs/alpamayo-recipes) `3676cab` (2026-12-29) · [`NVlabs/alpagym`](https://github.com/NVlabs/alpagym) `7f761d7` (2026-11-18) |
 | 라이선스 요약 | 코드 **Apache-2.0** · 모델 가중치 **OpenMDW-1.1**(Alpamayo 2 Edge for Robotics만 NVIDIA OneWay Noncommercial) · 데이터 **NVIDIA AV Dataset License** |
+
+> 라이선스 주의: Alpamayo 1.5의 VLM 백본은 `nvidia/Cosmos-Reason2-8B`(NVIDIA Open Model License)여서 고지·Cosmos 표시 의무의 중첩 여부를 확인해야 합니다. 각 모델 저장소의 Disclaimer에는 "research, experimentation, and evaluation purposes" 문구도 함께 있습니다. 자세한 내용은 [docs/06-보안-이슈.md](docs/06-보안-이슈.md).
 | 계열의 중심 문서 | [`NVlabs/alpamayo-recipes`](https://github.com/NVlabs/alpamayo-recipes) (Developer Hub) · [NVIDIA Alpamayo 제품 페이지](https://www.nvidia.com/en-us/solutions/autonomous-vehicles/alpamayo/) |
 
 > 커밋 해시·별·다운로드 수는 조회 시점 값이라 계속 변합니다. 파일 경로와 수치는 각 문서에 적은 기준 커밋의 저장소와 Hugging Face API에서 확인한 결과입니다.
@@ -20,10 +22,10 @@ NVIDIA **Alpamayo(알파마요)** 오픈 플랫폼의 추론 기반 자율주행
 
 **Alpamayo는 "운전 결정의 이유를 말하는" 추론 기반 VLA(vision-language-action) 모델군과, 그 모델을 학습·평가하는 오픈 도구 상자(AlpaSim 시뮬레이터 · AlpaGym RL · Physical AI AV 데이터셋 · CoC 오토라벨러 · AlpaJudge · 학습 레시피)를 합친 NVIDIA의 개방형 자율주행 플랫폼입니다.**
 
-- **모델**: 카메라 영상과 ego 모션 이력(그리고 1.5 이후는 자연어 주행 지시)을 입력받아, 6.4초 미래 궤적(10 Hz, 64 웨이포인트)과 **Chain-of-Causation(CoC)** 추론 텍스트를 함께 내놓는 VLM 백본 + 디퓨전 액션 전문가 구조입니다.
+- **모델**: 카메라 영상과 ego 모션 이력(그리고 1.5 이후는 자연어 주행 지시)을 입력받아, 6.4초 미래 궤적(10 Hz, 64 웨이포인트)과 **Chain-of-Causation(CoC)** 추론 텍스트를 함께 내놓는 VLM 백본 + 디퓨전 액션 전문가 구조입니다. (차량용 모델 기준이며, 로봇용 Alpamayo 2 Edge for Robotics는 8개 웨이포인트를 출력합니다.)
 - **시뮬레이터(AlpaSim)**: 실제 주행 로그를 뉴럴 재구성(NuRec)으로 3D 장면으로 바꾸고, 렌더러·차량 모델·물리·교통·드라이버를 gRPC 마이크로서비스로 묶어 **폐루프(closed-loop)**로 시험합니다.
 - **학습(AlpaGym)**: AlpaSim 안에서 정책이 주행한 결과에 보상(진행·안전)을 매겨 GRPO로 업데이트하는 폐루프 강화학습 프레임워크입니다(Cosmos-RL 사용).
-- **데이터**: Physical AI Autonomous Vehicles(약 1,727시간, 300,000+ 클립, 25개국), 그 뉴럴 재구성판 NuRec, 추론 라벨(CoC), Foundation4D, CASCADE 등이 공개돼 있습니다.
+- **데이터**: Physical AI Autonomous Vehicles(약 1,727시간, 300,000+ 클립, 25개국), 그 뉴럴 재구성판 NuRec, 추론 라벨(CoC), Foundation4D, CASCADE 등이 Hugging Face에 있습니다. 이들은 약관 동의·승인이 필요한 **gated 데이터셋**이며 NVIDIA AV Dataset License(일부 CC-BY-4.0)가 적용됩니다.
 
 자세한 정의와 "무엇이 아닌지"는 [docs/01-개요.md](docs/01-개요.md)를 보세요.
 
@@ -91,13 +93,13 @@ flowchart TB
     RT <-->|"gRPC"| PHY
     RT -->|"rollout.asl 로그"| EVAL
     GYM -->|"AlpaSim 에피소드 실행"| SIM
-    GYM -->|"GRPO 업데이트"| MODELS
+    GYM -->|"GRPO 업데이트 (현재 공개 지원: Alpamayo 1.5)"| A15
     LAB -->|"추론 라벨"| PAI
     JDG -->|"보상·필터링"| GYM
 ```
 
 - **입력**: 다중 카메라 RGB 영상(+ 촬영 타임스탬프), ego 모션 이력(위치·회전, 10 Hz), 1.5 이후는 자연어 내비게이션 지시. **라이다·레이더는 VLA 모델의 입력이 아닙니다**(데이터셋에는 LiDAR·레이더가 포함).
-- **출력**: ego 좌표계 기준 미래 궤적(6.4초, 10 Hz 64 웨이포인트) + CoC 추론 텍스트. 2 Super는 Meta-Action, VQA, 2D 그라운딩, 오토라벨링 출력도 냅니다. **조향·제동 액추에이터 명령과 안전 감시 계층은 모델 밖의 일입니다.**
+- **출력**: ego 좌표계 기준 미래 궤적(6.4초, 10 Hz 64 웨이포인트; 로봇용 Robotics는 8 웨이포인트) + CoC 추론 텍스트. 2 Super는 Meta-Action, VQA, 2D 그라운딩, 오토라벨링 출력도 냅니다. **조향·제동 액추에이터 명령과 안전 감시 계층은 모델 밖의 일입니다.**
 - **평가**: AlpaSim 폐루프 롤아웃 → `rollout.asl` 로그 → `eval` 모듈의 지표(`metrics.parquet`, `metrics_results.txt`)와 위반 유형별 영상.
 
 ## 빠르게 훑어보기 (AlpaSim 튜토리얼 명령)
@@ -128,7 +130,7 @@ uv run alpasim_wizard deploy=local topology=1gpu driver=alpamayo1 wizard.log_dir
 | --- | --- | --- |
 | 알파마요 오픈소스 모델로 실제 차를 바로 운전시킬 수 있나? | 아니다. 카메라 기반 VLA로 궤적과 추론만 내고, 액추에이터 제어·안전 감시·자동차급 검증이 없다. NVIDIA도 "교사 모델(teacher model)"로 소개한다. | [01](docs/01-개요.md), [03](docs/03-모델-계열.md) |
 | 알파마요는 라이다를 쓰나? | VLA 모델 입력은 카메라 RGB + ego 모션(+텍스트)이다. 데이터셋에는 LiDAR·레이더가 있으나 모델 입력이 아니다. | [02](docs/02-아키텍처.md) |
-| 시뮬레이터는 GPU가 꼭 있어야 하나? | 있다. NVIDIA GPU + CUDA + Docker(또는 SLURM 배포)가 전제다. 10B 모델은 약 40 GB VRAM이 필요하다. | [04](docs/04-실행-환경.md) |
+| 시뮬레이터는 GPU가 꼭 있어야 하나? | 있다. NVIDIA GPU + CUDA + Docker(또는 SLURM 배포)가 전제다. AlpaSim `1gpu` 토폴로지에서 10B Alpamayo 드라이버만 약 40 GB VRAM이 필요하고, 렌더러·물리·교통이 같은 GPU를 나눠 쓴다. 단독 추론은 모델·조건에 따라 16 GB(2 Edge 권장)부터다. | [04](docs/04-실행-환경.md) |
 | 맥북(M2/M4 Max)에서 양자화해 돌릴 수 있나? | 공식 경로는 NVIDIA GPU + CUDA + Linux만 지원한다. 양자화 레시피도 NVIDIA GPU·DRIVE AGX Thor 대상이라 macOS는 지원되지 않는다. | [04](docs/04-실행-환경.md) |
 | 실제 도로 주행 영상과 같은 화면을 시뮬레이션으로 만들 수 있나? | 다중 카메라·캘리브레이션·ego 자세·타임스탬프가 맞는 로그면 NuRec 3D 재구성으로 가능하다. 전방 단안 카메라만 있으면 로그 리플레이·영상 월드 모델 수준이다. | [05](docs/05-시뮬레이션-데이터.md) |
 | 서울 도심 주행도 돌릴 수 있나? | 장면 데이터만 있으면 장소 제한은 없다. 다만 공개 데이터셋에 한국/서울 클립이 들어 있는지는 공개 목록으로 확인하지 못했다. | [05](docs/05-시뮬레이션-데이터.md) |
